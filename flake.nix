@@ -2,7 +2,7 @@
   description = "Patched haproxy for OCI layer";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/release-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -11,16 +11,15 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         final = pkgs;
+        haproxy = final.haproxy.overrideAttrs (attrs: {
+          patches = (if (attrs ? "patches") then attrs.patches else [ ]) ++ [
+            ./haproxy_race.patch
+          ];
+        });
         haproxy_patched = final.runCommand "haproxy-patched-dir"
           {
             closureInfo = final.closureInfo {
-              rootPaths = [
-                (final.haproxy.overrideAttrs (attrs: {
-                  patches = (if (attrs ? "patches") then attrs.patches else [ ]) ++ [
-                    ./haproxy_race.patch
-                  ];
-                }))
-              ];
+              rootPaths = [ haproxy ];
             };
           }
           ''
@@ -48,6 +47,7 @@
         packages = {
           default = haproxy_patched;
           haproxy-layer = haproxy_patched;
+          inherit haproxy;
         };
 
         apps = {

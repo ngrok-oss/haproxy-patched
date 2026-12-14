@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Bumps the nixpkgs and flake-utils revisions in flake.lock. nixpkgs stays
+  # on the branch that flake.nix names. Each merge cuts a release.
+  - package-ecosystem: nix
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
