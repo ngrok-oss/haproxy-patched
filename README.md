@@ -17,7 +17,8 @@ The layer holds the full nix closure of haproxy (openssl, pcre2, lua, zlib, glib
 - nixpkgs follows `nixos-unstable`, so haproxy and its closure roll forward to new versions and security fixes. Hydra moves this branch only after its tests pass.
 - Dependabot bumps `flake.lock` each week.
 - Each pull request builds the layer and runs `haproxy -vv` from it.
-- Each push to `main` that changes `flake.lock`, `flake.nix`, or a `*.patch` file makes a GitHub release with the layer attached. A manual run of the workflow on `main` also makes a release.
+- The layer is reproducible: the same flake inputs give the same bytes. `nix build --rebuild` checks this.
+- Each push to `main` that changes `flake.lock`, `flake.nix`, or a `*.patch` file builds the layer. A manual run of the workflow on `main` does the same. The workflow makes a GitHub release with the layer attached only if the layer's sha256 differs from the latest release's layer. So an input bump that does not change haproxy or its closure makes no release.
 - Tags are `v<haproxy version>-<n>`, for example `v3.3.17-1`. `n` starts at 1 for each haproxy version and goes up by one for each new build of that version. A bare `v<haproxy version>` tag from before this scheme counts as `n = 0`.
 
 To hold haproxy on one nixpkgs release, set `inputs.nixpkgs.url` in `flake.nix` to a release branch, such as `github:nixos/nixpkgs/release-26.05`, and run `nix flake update nixpkgs`.

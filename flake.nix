@@ -39,8 +39,12 @@
             mkdir -p layer/bin
             ln -s "$haproxy_path" layer/bin/haproxy
 
+            # Fix the file order, times and owners, so the same closure always
+            # gives the same bytes. The release job skips a layer that matches
+            # the latest release.
             mkdir -p $out
-            tar -czf $out/haproxy-layer.tar.gz -C layer .
+            tar --sort=name --mtime=@1 --owner=0 --group=0 --numeric-owner \
+              --format=gnu -cf - -C layer . | gzip -9n >$out/haproxy-layer.tar.gz
           '';
       in
       {

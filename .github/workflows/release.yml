@@ -4,7 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
-  # On main, a manual run always cuts a release.
+  # On main, a manual run cuts a release if the layer differs from the latest
+  # release.
   workflow_dispatch:
 
 permissions:
@@ -97,6 +98,14 @@ jobs:
           HAPROXY_VERSION: ${{ needs.build.outputs.haproxy_version }}
           NIXPKGS_REV: ${{ needs.build.outputs.nixpkgs_rev }}
         run: |
+          # The layer is reproducible. The same bytes need no new release.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" \
+            --jq '.assets[] | select(.name == "haproxy-layer.tar.gz") | .digest' 2>/dev/null || true)
+          new="sha256:$(sha256sum haproxy-layer.tar.gz | cut -d' ' -f1)"
+          if [[ $latest == "$new" ]]; then
+            echo "The layer matches the latest release ($new). Skip the release."
+            exit 0
+          fi
           tag=$(.github/scripts/next-tag.sh "$HAPROXY_VERSION")
           notes=$(cat <<EOF
           HAProxy patched layer
